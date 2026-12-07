@@ -1,0 +1,35 @@
+{
+  "version": "4.3.0",
+  "managedSurfaces": [
+    ".opencode/agents"
+  ],
+  "managedFiles": [
+    ".opencode/agents/code-review.md",
+    ".opencode/agents/dependency-audit.md",
+    ".opencode/agents/init-design.md",
+    ".opencode/agents/pre-mortem.md",
+    ".opencode/agents/release.md",
+    ".opencode/agents/repo-bootstrap.md",
+    ".opencode/agents/repo-standardization.md",
+    ".opencode/agents/save-report.md",
+    ".opencode/agents/security-audit.md",
+    ".opencode/agents/spec-to-implementation.md",
+    ".opencode/agents/standard-install.md",
+    ".opencode/agents/standard-sync.md",
+    ".opencode/agents/youtrack-mcp-ops.md",
+    ".opencode/agents/youtrack-workflow.md"
+  ],
+  "targetOwnedFiles": [
+    ".opencode/project.json",
+    ".claude/settings.json",
+    "CLAUDE.md"
+  ],
+  "referenceOnlySurfaces": [
+    ".claude/skills",
+    ".agents/skills",
+    "commands",
+    "docs",
+    "docs/templates",
+    "hooks"
+  ]
+}

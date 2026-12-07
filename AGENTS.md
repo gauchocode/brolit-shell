@@ -136,3 +136,21 @@ All sourced from `BROLIT_MAIN_DIR`:
 
 Skills provide specialized instructions and workflows for specific tasks.
 Use the skill tool to load a skill when a task matches its description.
+
+## AI Standard
+
+This project uses the ai-first-dev-standard.
+
+- **Phase workflow**: `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement` (or `/implement-spec` for multi-ticket specs) → read-only `code-review` for non-trivial changes → `/retro`. Plan mode hands off to Build; Build announces the work mode it uses and asks only when the criterion is ambiguous.
+
+- **Specs**: `/to-spec` writes specs to `docs/specs/` (tracker adapter: `docs/agents/issue-tracker.md`); `/to-tickets` publishes tickets to the tracker.
+- **Tracker**: YouTrack or TukiTrack planning, configured in `.opencode/project.json`; a repository's implementation tickets live in one of them. Use the `std-youtrack-*` commands for YouTrack and `std-tukitrack-log-time` for TukiTrack planning; the repository's rules are in `docs/agents/issue-tracker.md`.
+- **Estimation**: after `/to-tickets` publishes, propose estimates and set them on the created tickets once the user confirms. In YouTrack that is optional (`std-estimate-plan`); on TukiTrack planning every task carries its `estimateMinutes` before it leaves `backlog`.
+- **External writes**: Ask for explicit confirmation immediately before every tracker or Wiki mutation. Reads do not require confirmation.
+- **Updating**: Run the `std-standard-sync` command to pull the latest standard, review its changelog, and re-materialize the local agents.
+
+## Agent skills
+
+- Issue tracker: see `docs/agents/issue-tracker.md`
+- Triage labels: see `docs/agents/triage-labels.md`
+- Domain docs: see `docs/agents/domain.md`

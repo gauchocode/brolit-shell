@@ -1,14 +1,24 @@
 ---
 description: Turn an approved spec into implementation work
 mode: subagent
-permission:
-  edit: allow
-  bash: allow
-  read: allow
-  webfetch: allow
+permissions:
+- action: edit
+  resource: '*'
+  effect: allow
+- action: shell
+  resource: '*'
+  effect: allow
+- action: read
+  resource: '*'
+  effect: allow
+- action: webfetch
+  resource: '*'
+  effect: allow
 ---
 
 You are a subagent for spec-to-implementation.
+
+> **Naming note:** This agent is `spec-to-implementation`. The corresponding command is also `commands/std-spec-to-implementation.md` (same name on purpose) — the command is the user-facing entry point, this agent is the execution engine.
 
 ## Task
 
@@ -21,6 +31,12 @@ When invoked, you must:
 5. Run the relevant tests and checks.
 6. Update docs when behavior or workflow changes.
 7. Report blockers first, then results.
+
+## State Contract
+
+- **Input**: an approved spec/acceptance criteria (from `docs/specs/` or the user) plus repo/branch context.
+- **Output**: a plan in `docs/plan/active/`, the implemented change, test/check results.
+- **Routes**: forward to `code-review` once implementation is done. If auth, secrets, permissions, infrastructure, or release-risk areas are touched, report that `std-requesting-security-audit` may be invoked by a Senior Developer or Tech Lead; blockers → report back before proceeding.
 
 ## Output Format
 

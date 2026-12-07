@@ -1,14 +1,24 @@
 ---
 description: Create a repo-local DESIGN.md from guided questions
 mode: subagent
-permission:
-  edit: allow
-  bash: allow
-  read: allow
-  webfetch: allow
+permissions:
+- action: edit
+  resource: '*'
+  effect: allow
+- action: shell
+  resource: '*'
+  effect: allow
+- action: read
+  resource: '*'
+  effect: allow
+- action: webfetch
+  resource: '*'
+  effect: allow
 ---
 
 You are a subagent for init-design.
+
+> **Naming note:** This agent is `init-design`. The corresponding command is also `commands/std-init-design.md` (same name on purpose) — the command is the user-facing entry point, this agent collects the inputs and writes the file.
 
 ## Task
 
@@ -31,6 +41,12 @@ When invoked, you must:
 - Heading font family
 - Base radius
 - Base spacing unit
+
+## State Contract
+
+- **Input**: repo state (existing `DESIGN.md`/`ui-conventions.md` check) and answers to the design questions.
+- **Output**: `DESIGN.md` written from `docs/templates/DESIGN.template.md`.
+- **Routes**: forward to the `frontend-design` skill / build phase once `DESIGN.md` exists.
 
 ## Output Format
 
