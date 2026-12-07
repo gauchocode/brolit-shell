@@ -2506,6 +2506,100 @@ function _brolit_dropbox_line_time_utc() {
 
 }
 
+################################################################################
+# Private: Storage keys under which a project's database backups may live
+#
+# The backup writes database archives to projects-online/database/<db_name>,
+# so the history report must look there first. The project directory name
+# (the domain) is kept as a legacy fallback for older layouts.
+#
+# Arguments:
+#   ${1} = ${project_path}
+#   ${2} = ${project_directory}
+#
+# Outputs:
+#   One storage key per line, most specific first.
+################################################################################
+
+function _brolit_project_database_storage_keys() {
+
+    local project_path="${1}"
+    local project_directory="${2}"
+
+    local project_type project_install_type database_name
+
+    # Without the project directory there is nothing to resolve from
+    if [[ ! -d "${project_path}" ]]; then
+        echo "${project_directory}"
+        return 0
+    fi
+
+    project_type="$(_project_get_type "${project_path}")"
+    project_install_type="$(_project_get_install_type "${project_path}")"
+
+    database_name="$(_project_get_configured_database "${project_path}" "${project_type}" "${project_install_type}" 2>/dev/null)" || database_name=""
+
+    # "no-database" is a verdict, not a storage key
+    if [[ -n "${database_name}" && "${database_name}" != "no-database" ]]; then
+        echo "${database_name}"
+    fi
+
+    if [[ "${database_name}" != "${project_directory}" ]]; then
+        echo "${project_directory}"
+    fi
+
+}
+
+################################################################################
+# Private: Latest database backup line of a project on Dropbox
+#
+# Tries each storage key from _brolit_project_database_storage_keys and returns
+# the newest archive line of the first key that has one. A provider failure on
+# a key is recorded in the error file and does not stop the remaining keys.
+#
+# Arguments:
+#   ${1} = ${dropbox_db_root}   (e.g. HOST/projects-online/database)
+#   ${2} = ${project_path}
+#   ${3} = ${project_directory}
+#   ${4} = ${error_file}        (receives "provider_unavailable" lines)
+#
+# Outputs:
+#   The listing line (size, date and file name); empty when none was found.
+################################################################################
+
+function _brolit_dropbox_project_database_line() {
+
+    local dropbox_db_root="${1}"
+    local project_path="${2}"
+    local project_directory="${3}"
+    local error_file="${4}"
+
+    local storage_key db_listing db_line
+
+    while IFS= read -r storage_key; do
+
+        [[ -z "${storage_key}" ]] && continue
+
+        db_listing=""
+        if ! db_listing="$(_brolit_dropbox_list "${dropbox_db_root}/${storage_key}")"; then
+            printf 'provider_unavailable\n' >> "${error_file}"
+            continue
+        fi
+
+        db_line="$(printf '%s\n' "${db_listing}" | grep -E '\.tar\.bz2|\.sql|\.gz' | tail -1 || true)"
+
+        if [[ -n "${db_line}" ]]; then
+            echo "${db_line}"
+            return 0
+        fi
+
+    done < <(_brolit_project_database_storage_keys "${project_path}" "${project_directory}")
+
+    return 0
+
+}
+
+
 _brolit_borg_list() {
     local repo="${1}"
     shift
@@ -2666,12 +2760,9 @@ show_backup_information() {
                 fi
 
                 # Get last database backup
-                local dropbox_db_dir="${dropbox_base_path}/projects-online/database/${project_directory}"
-                local db_listing=""
-                if ! db_listing="$(_brolit_dropbox_list "${dropbox_db_dir}")"; then
-                    printf 'provider_unavailable\n' >> "${dropbox_error_temp_file}"
-                fi
-                db_line="$(printf '%s\n' "${db_listing}" | grep -E '\.tar\.bz2|\.sql|\.gz' | tail -1 || true)"
+                # The backup stores database archives under the database name,
+                # not under the project directory (the domain).
+                db_line="$(_brolit_dropbox_project_database_line "${dropbox_base_path}/projects-online/database" "${project_directory_path}/${project_directory}" "${project_directory}" "${dropbox_error_temp_file}")"
                 last_db_backup="$(echo "${db_line}" | awk '{print $NF;}')"
                 db_size="$(echo "${db_line}" | awk '{print $2;}')"
                 [[ -z "${db_size}" || ! "${db_size}" =~ ^[0-9]+$ ]] && db_size=0

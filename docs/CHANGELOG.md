@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.15.17 - 2026-12-07
+
+### Fixed
+
+- The Dropbox backup history report showed `database: "empty"` for every project even though the nightly database backups ran and uploaded. The backup stores database archives under `projects-online/database/<db_name>`, but `show_backup_information` listed `projects-online/database/<project directory>` (the domain); that folder never exists, a missing folder reads as empty, and no error was raised. The report now resolves the database name with `_project_get_configured_database` (`.env`, `wp-config.php` or the project config) and tries it first, keeping the domain folder as a fallback for older layouts; a provider failure on one key is recorded and does not stop the next. New helpers `_brolit_project_database_storage_keys` and `_brolit_dropbox_project_database_line`. Verified on a production server (six Laravel projects, all now report their latest database archive). Not covered yet: Borg destinations still report `database: "empty"`, `show_backup_information_by_domain` still guesses the name, and a missing database backup still does not lower the project status. Test: `tests/test_backup_history_database_key.sh`.
+
 ## 3.15.16 - 2026-11-27
 
 ### Fixed
