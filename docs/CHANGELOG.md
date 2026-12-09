@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.15.18 - 2026-12-09
+
+### Fixed
+
+- The Borg backup history report showed `database: "empty"` for every project even though the nightly database dumps ran. Borg database dumps live in their own repository, `projects-online/database/<project>`, written by the generated borgmatic database configs (`libs/local/borg_database_config.sh`), but `show_backup_information` only listed the site repository and never set the database field. The report now lists the latest archive of the database repository on the same storage box and reports it as `database`, with its day as `database_date`. A database repository that does not exist is a project without dumps (`empty`), not an outage; one that cannot be read fails that storage box like the site repository does, so the next one is tried. New helper `_brolit_borg_project_database_archive`. Verified against a production server: both storage boxes return the dump of the night. Not covered yet: standalone database repositories (`standalone-*`) are not reported, and a missing database backup still does not lower the project status. Test: `tests/test_backup_history_borg_database.sh`.
+
 ## 3.15.17 - 2026-12-07
 
 ### Fixed

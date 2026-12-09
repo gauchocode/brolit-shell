@@ -2619,6 +2619,45 @@ _brolit_borg_list() {
 }
 
 ################################################################################
+# Latest database archive of a project in one Borg storage box.
+#
+# The database dumps live in their own repository, next to the site one:
+#   .../projects-online/database/<project>
+# with the path and archive names written by the generated borgmatic configs
+# (libs/local/borg_database_config.sh). A repository that does not exist is a
+# project without database dumps, not a provider failure.
+#
+# Arguments:
+#   ${1} = ${borg_base}  (ssh://user@server:port, no trailing slash)
+#   ${2} = ${group}
+#   ${3} = ${hostname}
+#   ${4} = ${project_directory}
+#
+# Outputs:
+#   The archive name on stdout (empty when there is none). 0 if ok, 1 when
+#   the repository could not be read.
+################################################################################
+
+function _brolit_borg_project_database_archive() {
+
+    local borg_base="${1}"
+    local group="${2}"
+    local hostname="${3}"
+    local project_directory="${4}"
+
+    local db_repo db_list_raw
+
+    db_repo="${borg_base}/home/applications/${group}/${hostname}/projects-online/database/${project_directory}"
+
+    db_list_raw="$(_brolit_borg_list "${db_repo}" --last 1 --format '{archive}{NL}')" || return 1
+
+    printf '%s\n' "${db_list_raw}" | sed -r "s/\x1B\[[0-9;]*[mG]//g" | grep -F -- "${project_directory}_database-" | tail -n 1 || true
+
+    return 0
+
+}
+
+################################################################################
 # Show backups information
 #
 # Arguments:
@@ -2900,7 +2939,26 @@ show_backup_information() {
                         [[ "${backup_status}" == "error" ]] || last_backup_file="empty"
                     fi
 
-                    project_json="\"${project_directory}\": { \"last_archive\": \"${last_backup_file}\", \"backup_date\": \"${backup_date}\", \"files\": \"${last_backup_file}\", \"database\": \"${backup_db}\", \"status\": \"${backup_status}\", \"size_bytes\": ${backup_size} }"
+                    # Database dumps are in their own repository (generated borgmatic
+                    # database configs, which name the host with HOSTNAME). A failure to
+                    # read it fails this storage box, like a failure on the site one.
+                    local backup_db_date="empty"
+                    local db_archive=""
+                    if [[ "${backup_status}" != "error" ]]; then
+                        if db_archive="$(_brolit_borg_project_database_archive "ssh://${BACKUP_BORG_USER}@${BACKUP_BORG_SERVER}:${BACKUP_BORG_PORT}" "${BACKUP_BORG_GROUP}" "${HOSTNAME}" "${project_directory}")"; then
+                            if [[ -n "${db_archive}" ]]; then
+                                backup_db="${db_archive}"
+                                backup_db_date="$(echo "${db_archive}" | grep -Eo '[0-9]{4}-[0-9]{2}-[0-9]{2}' | head -n 1)"
+                                [[ -z "${backup_db_date}" ]] && backup_db_date="unknown"
+                                backup_status="success"
+                            fi
+                        else
+                            backup_status="error"
+                            printf 'provider_unavailable\n' >> "${borg_error_temp_file}"
+                        fi
+                    fi
+
+                    project_json="\"${project_directory}\": { \"last_archive\": \"${last_backup_file}\", \"backup_date\": \"${backup_date}\", \"files\": \"${last_backup_file}\", \"database\": \"${backup_db}\", \"database_date\": \"${backup_db_date}\", \"status\": \"${backup_status}\", \"size_bytes\": ${backup_size} }"
                     echo "${project_json}" >> "${borg_temp_file}"
 
                     ) &
